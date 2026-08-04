@@ -1,25 +1,25 @@
 {
-    "fileName": "playingwithfusion2026.json",
-    "name": "PlayingWithFusion",
-    "version": "2026.0.26",
-    "uuid": "14b8ad04-24df-11ea-978f-2e728ce88125",
+    "fileName": "StudicaLib.json",
+    "name": "StudicaLib",
+    "version": "2026.0.0",
     "frcYear": "2026",
-    "jsonUrl": "https://www.playingwithfusion.com/frc/playingwithfusion2026.json",
+    "uuid": "963ef341-8abd-4981-a969-c8ae3f592e82",
     "mavenUrls": [
-        "https://www.playingwithfusion.com/frc/maven/"
+        "https://dev.studica.com/maven/release/2026/"
     ],
+    "jsonUrl": "https://dev.studica.com/maven/release/2026/json/StudicaLib-2026.0.0.json",
     "javaDependencies": [
         {
-            "groupId": "com.playingwithfusion.frc",
-            "artifactId": "PlayingWithFusion-java",
-            "version": "2026.0.26"
+            "groupId": "com.studica.frc",
+            "artifactId": "StudicaLib-java",
+            "version": "2026.0.0"
         }
     ],
     "jniDependencies": [
         {
-            "groupId": "com.playingwithfusion.frc",
-            "artifactId": "PlayingWithFusion-driver",
-            "version": "2026.0.26",
+            "groupId": "com.studica.frc",
+            "artifactId": "StudicaLib-driver",
+            "version": "2026.0.0",
             "skipInvalidPlatforms": true,
             "isJar": false,
             "validPlatforms": [
@@ -34,10 +34,10 @@
     ],
     "cppDependencies": [
         {
-            "groupId": "com.playingwithfusion.frc",
-            "artifactId": "PlayingWithFusion-cpp",
-            "version": "2026.0.26",
-            "libName": "Vendor",
+            "groupId": "com.studica.frc",
+            "artifactId": "StudicaLib-cpp",
+            "version": "2026.0.0",
+            "libName": "StudicaLib",
             "headerClassifier": "headers",
             "sharedLibrary": false,
             "skipInvalidPlatforms": true,
@@ -51,10 +51,10 @@
             ]
         },
         {
-            "groupId": "com.playingwithfusion.frc",
-            "artifactId": "PlayingWithFusion-driver",
-            "version": "2026.0.26",
-            "libName": "VendorDriver",
+            "groupId": "com.studica.frc",
+            "artifactId": "StudicaLib-driver",
+            "version": "2026.0.0",
+            "libName": "StudicaLibDriver",
             "headerClassifier": "headers",
             "sharedLibrary": false,
             "skipInvalidPlatforms": true,
