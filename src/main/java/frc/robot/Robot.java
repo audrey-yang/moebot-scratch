@@ -7,7 +7,9 @@
 
 package frc.robot;
 
+import edu.wpi.first.math.kinematics.ChassisSpeeds;
 import edu.wpi.first.wpilibj.*;
+import frc.robot.container.MiniSubContainer;
 import org.littletonrobotics.junction.LoggedRobot;
 import org.littletonrobotics.junction.Logger;
 import org.littletonrobotics.junction.networktables.NT4Publisher;
@@ -17,12 +19,16 @@ import org.littletonrobotics.junction.wpilog.WPILOGWriter;
 
 public class Robot extends LoggedRobot {
 
+  MiniSubContainer robot = new MiniSubContainer();
+  Joystick joystickDrive = new Joystick(0);
+  Joystick joystickPivot = new Joystick(1);
+
   /**
    * This function is run when the robot is first started up and should be used for any
    * initialization code.
    */
   public Robot() {
-    Logger.recordMetadata("ProjectName", "MOE-U-2025");
+    Logger.recordMetadata("ProjectName", "MOE-U-2026");
     Logger.addDataReceiver(new NT4Publisher());
     Logger.addDataReceiver(new WPILOGWriter());
     Logger.start();
@@ -121,9 +127,16 @@ public class Robot extends LoggedRobot {
   /** This function is called periodically whilst in simulation. */
   @Override
   public void simulationPeriodic() {
-
+    ChassisSpeeds speeds = new ChassisSpeeds(
+            joystickDrive.getX(),
+            joystickDrive.getY(),
+            joystickPivot.getX()
+    );
+    Logger.recordOutput("Joy X", joystickDrive.getX());
+    Logger.recordOutput("Joy Y", joystickDrive.getX());
+    Logger.recordOutput("Joy omega", joystickPivot.getX());
+    Logger.recordOutput("ChassisSpeeds", speeds);
+    robot.getSwerveDrive().drive(speeds);
   }
-
-
 
 }
