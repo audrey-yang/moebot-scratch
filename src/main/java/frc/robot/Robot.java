@@ -7,6 +7,7 @@
 
 package frc.robot;
 
+import edu.wpi.first.math.MathUtil;
 import edu.wpi.first.math.kinematics.ChassisSpeeds;
 import edu.wpi.first.wpilibj.*;
 import frc.robot.container.MiniSubContainer;
@@ -20,8 +21,7 @@ import org.littletonrobotics.junction.wpilog.WPILOGWriter;
 public class Robot extends LoggedRobot {
 
   MiniSubContainer robot = new MiniSubContainer();
-  Joystick joystickDrive = new Joystick(0);
-  Joystick joystickPivot = new Joystick(1);
+  Joystick joystick = new Joystick(0);
 
   /**
    * This function is run when the robot is first started up and should be used for any
@@ -85,7 +85,15 @@ public class Robot extends LoggedRobot {
   /** This function is called periodically during operator control. */
   @Override
   public void teleopPeriodic() {
+    double joyX = MathUtil.applyDeadband(joystick.getRawAxis(0), 0.05);
+    double joyY = MathUtil.applyDeadband(joystick.getRawAxis(1), 0.05);
+    double joyOmega = MathUtil.applyDeadband(joystick.getRawAxis(2), 0.05);
 
+    Logger.recordOutput("Joy X", joyX);
+    Logger.recordOutput("Joy Y", joyY);
+    Logger.recordOutput("Joy omega", joyOmega);
+
+    robot.getSwerveDrive().drive(joyX, joyY, joyOmega);
   }
 
 
@@ -126,17 +134,5 @@ public class Robot extends LoggedRobot {
 
   /** This function is called periodically whilst in simulation. */
   @Override
-  public void simulationPeriodic() {
-    ChassisSpeeds speeds = new ChassisSpeeds(
-            joystickDrive.getX(),
-            joystickDrive.getY(),
-            joystickPivot.getX()
-    );
-    Logger.recordOutput("Joy X", joystickDrive.getX());
-    Logger.recordOutput("Joy Y", joystickDrive.getX());
-    Logger.recordOutput("Joy omega", joystickPivot.getX());
-    Logger.recordOutput("ChassisSpeeds", speeds);
-    robot.getSwerveDrive().drive(speeds);
-  }
-
+  public void simulationPeriodic() {}
 }

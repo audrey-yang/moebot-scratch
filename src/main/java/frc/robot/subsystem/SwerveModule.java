@@ -46,10 +46,10 @@ public class SwerveModule extends SubsystemBase implements ISwerveModule {
     }
 
     private void drive(double power) {
-        driveMotor.set(power);
+        driveMotor.set(power * 0.2);
     }
 
     private void pivot(double power) {
-        pivotMotor.set(power);
+        pivotMotor.set(power * 0.2);
     }
 }

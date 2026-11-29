@@ -14,11 +14,9 @@ import org.littletonrobotics.junction.Logger;
 
 import java.util.Arrays;
 
-import static edu.wpi.first.units.Units.Degrees;
-
 public class SwerveDrive extends SubsystemBase implements ISwerveDrive {
-    private ISwerveModule modFL, modFR, modBL, modBR;
-    private Pigeon2 pigeon;
+    private final ISwerveModule modFL, modFR, modBL, modBR;
+    private final Pigeon2 pigeon;
     SwerveDriveKinematics kinematics;
     public SwerveDrivePoseEstimator estimator;
     SwerveModuleState[] moduleStates;
@@ -63,12 +61,24 @@ public class SwerveDrive extends SubsystemBase implements ISwerveDrive {
         modBL.setState(moduleStates[2]);
         modBR.setState(moduleStates[3]);
         estimator.update(pigeon.getRotation2d(), getModulePositions());
+        Logger.recordOutput("FL state", moduleStates[0]);
+        Logger.recordOutput("FR state", moduleStates[1]);
+        Logger.recordOutput("BL state", moduleStates[2]);
+        Logger.recordOutput("BR state", moduleStates[3]);
+        Logger.recordOutput("ChassisSpeeds", speeds);
         Logger.recordOutput("Pose", estimator.getEstimatedPosition());
+    }
+
+    public void drive(double xSpeed, double ySpeed, double pivotSpeed) {
+        ChassisSpeeds speeds = ChassisSpeeds.fromFieldRelativeSpeeds(
+                xSpeed, ySpeed, pivotSpeed, pigeon.getRotation2d()
+        );
+        drive(speeds);
     }
 
     public SwerveModulePosition[] getModulePositions() {
         return Arrays.stream(new ISwerveModule[]{modFL, modFR, modBL, modBR}).map(
-                module -> module.getPosition()
+                ISwerveModule::getPosition
         ).toArray(SwerveModulePosition[]::new);
     }
 }
