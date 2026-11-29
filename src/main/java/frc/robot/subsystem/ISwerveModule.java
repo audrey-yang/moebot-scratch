@@ -9,4 +9,5 @@ public interface ISwerveModule {
     public SwerveModulePosition getPosition();
     public SwerveModuleState getState();
     public void setState(SwerveModuleState state);
+    public void updateSimState();
 }

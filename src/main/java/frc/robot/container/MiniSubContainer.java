@@ -74,4 +74,8 @@ public class MiniSubContainer {
         pivotMotorBL.configure(brakeConfig, ResetMode.kNoResetSafeParameters, PersistMode.kNoPersistParameters);
         pivotMotorFR.configure(brakeConfig, ResetMode.kNoResetSafeParameters, PersistMode.kNoPersistParameters);
     }
+
+    public void updateSimState() {
+        swerveDrive.updateSimState();
+    }
 }

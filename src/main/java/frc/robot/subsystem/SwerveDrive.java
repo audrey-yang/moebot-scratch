@@ -1,14 +1,17 @@
 package frc.robot.subsystem;
 
 import com.ctre.phoenix6.hardware.Pigeon2;
+import com.ctre.phoenix6.sim.Pigeon2SimState;
 import edu.wpi.first.math.estimator.SwerveDrivePoseEstimator;
 import edu.wpi.first.math.geometry.Pose2d;
 import edu.wpi.first.math.geometry.Rotation2d;
 import edu.wpi.first.math.geometry.Translation2d;
+import edu.wpi.first.math.geometry.Twist2d;
 import edu.wpi.first.math.kinematics.ChassisSpeeds;
 import edu.wpi.first.math.kinematics.SwerveDriveKinematics;
 import edu.wpi.first.math.kinematics.SwerveModulePosition;
 import edu.wpi.first.math.kinematics.SwerveModuleState;
+import edu.wpi.first.math.util.Units;
 import edu.wpi.first.wpilibj2.command.SubsystemBase;
 import org.littletonrobotics.junction.Logger;
 
@@ -20,6 +23,14 @@ public class SwerveDrive extends SubsystemBase implements ISwerveDrive {
     SwerveDriveKinematics kinematics;
     public SwerveDrivePoseEstimator estimator;
     SwerveModuleState[] moduleStates;
+
+    private SwerveModulePosition[] oldModulePositionsSim = new SwerveModulePosition[]{
+            new SwerveModulePosition(),
+            new SwerveModulePosition(),
+            new SwerveModulePosition(),
+            new SwerveModulePosition()
+    }, currentModulePositionsSim;
+    private Pigeon2SimState pigeonSim;
 
     public SwerveDrive(
             ISwerveModule modFL,
@@ -33,6 +44,7 @@ public class SwerveDrive extends SubsystemBase implements ISwerveDrive {
         this.modBL = modBL;
         this.modBR = modBR;
         this.pigeon = pigeon;
+        this.pigeonSim = pigeon.getSimState();
 
         kinematics = new SwerveDriveKinematics(
                 modFL.getLocation(),
@@ -80,5 +92,16 @@ public class SwerveDrive extends SubsystemBase implements ISwerveDrive {
         return Arrays.stream(new ISwerveModule[]{modFL, modFR, modBL, modBR}).map(
                 ISwerveModule::getPosition
         ).toArray(SwerveModulePosition[]::new);
+    }
+
+    public void updateSimState() {
+        currentModulePositionsSim = getModulePositions().clone();
+        Twist2d twist = kinematics.toTwist2d(oldModulePositionsSim, currentModulePositionsSim);
+        pigeonSim.addYaw(Units.radiansToDegrees(twist.dtheta));
+        oldModulePositionsSim = getModulePositions().clone();
+        modFL.updateSimState();
+        modFR.updateSimState();
+        modBL.updateSimState();
+        modBR.updateSimState();
     }
 }

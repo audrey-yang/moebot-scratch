@@ -1,14 +1,24 @@
 package frc.robot.subsystem;
 
 import com.ctre.phoenix6.hardware.CANcoder;
+import com.ctre.phoenix6.sim.CANcoderSimState;
+import com.revrobotics.sim.SparkMaxSim;
 import com.revrobotics.spark.SparkMax;
 import edu.wpi.first.math.controller.PIDController;
 import edu.wpi.first.math.geometry.Translation2d;
 import edu.wpi.first.math.kinematics.SwerveModulePosition;
 import edu.wpi.first.math.kinematics.SwerveModuleState;
+import edu.wpi.first.math.system.plant.DCMotor;
 import edu.wpi.first.units.measure.Angle;
+import edu.wpi.first.units.measure.AngularVelocity;
+import edu.wpi.first.wpilibj.simulation.BatterySim;
+import edu.wpi.first.wpilibj.simulation.RoboRioSim;
 import edu.wpi.first.wpilibj2.command.SubsystemBase;
 import frc.robot.subsystem.ISwerveModule;
+import edu.wpi.first.wpilibj.simulation.DCMotorSim;
+import edu.wpi.first.math.system.plant.LinearSystemId;
+
+
 
 import lombok.Getter;
 import org.littletonrobotics.junction.Logger;
@@ -26,6 +36,18 @@ public class SwerveModule extends SubsystemBase implements ISwerveModule {
     @Getter public Angle offset;
     @Getter public SwerveModuleState state = new SwerveModuleState();
 
+    SparkMaxSim driveMotorSim, pivotMotorSim;
+    CANcoderSimState pivotEncoderSim;
+    private final double sdsDriveGearing = 6.75;
+    private final double sdsPivotGearing = 150.0 / 7.0;
+    private final DCMotorSim driveMotorSystem = new DCMotorSim(
+        LinearSystemId.createDCMotorSystem(DCMotor.getNEO(1), 0.025, sdsDriveGearing), DCMotor.getNEO(1)
+    );
+    private final DCMotorSim pivotMotorSystem = new DCMotorSim(
+        LinearSystemId.createDCMotorSystem(DCMotor.getNEO(1), 0.025, sdsPivotGearing), DCMotor.getNEO(1)
+    );
+
+
     public SwerveModule(
             Translation2d location,
             Angle offset,
@@ -34,11 +56,15 @@ public class SwerveModule extends SubsystemBase implements ISwerveModule {
             CANcoder pivotAbsEncoder
     ) {
         this.location = location;
+        this.offset = offset;
         this.driveMotor = driveMotor;
         this.drivePIDController = new PIDController(0.5, 0, 0);
         this.pivotMotor = pivotMotor;
         this.pivotPIDController = new PIDController(0.5, 0.001, 0.003);
         this.pivotAbsEncoder = pivotAbsEncoder;
+        this.driveMotorSim = new SparkMaxSim(driveMotor, DCMotor.getNEO(1));
+        this.pivotMotorSim = new SparkMaxSim(pivotMotor, DCMotor.getNEO(1));
+        this.pivotEncoderSim = new CANcoderSimState(pivotAbsEncoder);
     }
 
     public SwerveModulePosition getPosition() {
@@ -66,5 +92,46 @@ public class SwerveModule extends SubsystemBase implements ISwerveModule {
                 pivotAbsEncoder.getAbsolutePosition().getValue().in(Degrees)
         );
         pivotMotor.set(error);
+    }
+
+    public static AngularVelocity decelerate(AngularVelocity velocity, double decelerationCoef) {
+        if (velocity.isNear(RPM.zero(), 0.01)) {
+            return RPM.zero();
+        } else {
+            return velocity.abs(RPM) > decelerationCoef ? velocity.minus(RPM.of(Math.copySign(decelerationCoef, velocity.in(RPM)))) : RPM.zero();
+        }
+    }
+
+    public void updateSimState() {
+        double dt = 0.02;
+        double busVoltage = RoboRioSim.getVInVoltage();
+
+        // Read motor voltage
+        double driveVoltage = driveMotor.getBusVoltage() * busVoltage;
+        double pivotVoltage = pivotMotor.getAppliedOutput() * busVoltage;
+
+        // Set simulation input
+        driveMotorSystem.setInputVoltage(driveVoltage);
+        pivotMotorSystem.setInputVoltage(pivotVoltage);
+
+        // Advance the simulation
+        driveMotorSystem.update(dt);
+        pivotMotorSystem.update(dt);
+
+        // Write the new positions back to the sensors
+        driveMotorSim.iterate(driveMotorSystem.getAngularVelocityRPM(), busVoltage, dt);
+        pivotMotorSim.iterate(pivotMotorSystem.getAngularVelocityRPM(), busVoltage, dt);
+
+        // Update battery voltage
+        RoboRioSim.setVInVoltage(
+                BatterySim.calculateDefaultBatteryLoadedVoltage(
+                        driveMotorSystem.getCurrentDrawAmps(),
+                        pivotMotorSystem.getCurrentDrawAmps()
+                )
+        );
+
+        pivotEncoderSim.setSupplyVoltage(busVoltage);
+        pivotEncoderSim.setRawPosition(pivotMotorSystem.getAngularPosition().minus(offset));
+        pivotEncoderSim.setVelocity(pivotMotorSystem.getAngularVelocity());
     }
 }
