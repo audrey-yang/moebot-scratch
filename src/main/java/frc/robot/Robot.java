@@ -85,9 +85,9 @@ public class Robot extends LoggedRobot {
   /** This function is called periodically during operator control. */
   @Override
   public void teleopPeriodic() {
-    double joyX = MathUtil.applyDeadband(joystick.getRawAxis(0), 0.05);
-    double joyY = MathUtil.applyDeadband(joystick.getRawAxis(1), 0.05);
-    double joyOmega = MathUtil.applyDeadband(joystick.getRawAxis(2), 0.05);
+    double joyX = MathUtil.applyDeadband(-joystick.getRawAxis(1), 0.05);
+    double joyY = MathUtil.applyDeadband(-joystick.getRawAxis(0), 0.05);
+    double joyOmega = MathUtil.applyDeadband(-joystick.getRawAxis(2), 0.05);
 
     Logger.recordOutput("Joy X", joyX);
     Logger.recordOutput("Joy Y", joyY);

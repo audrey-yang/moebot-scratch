@@ -29,7 +29,7 @@ public class SwerveDrive extends SubsystemBase implements ISwerveDrive {
             new SwerveModulePosition(),
             new SwerveModulePosition(),
             new SwerveModulePosition()
-    }, currentModulePositionsSim;
+    };
     private Pigeon2SimState pigeonSim;
 
     public SwerveDrive(
@@ -73,11 +73,9 @@ public class SwerveDrive extends SubsystemBase implements ISwerveDrive {
         modBL.setState(moduleStates[2]);
         modBR.setState(moduleStates[3]);
         estimator.update(pigeon.getRotation2d(), getModulePositions());
-        Logger.recordOutput("FL state", moduleStates[0]);
-        Logger.recordOutput("FR state", moduleStates[1]);
-        Logger.recordOutput("BL state", moduleStates[2]);
-        Logger.recordOutput("BR state", moduleStates[3]);
+        Logger.recordOutput("Module states", moduleStates);
         Logger.recordOutput("ChassisSpeeds", speeds);
+        Logger.recordOutput("IMU", pigeon.getRotation2d());
         Logger.recordOutput("Pose", estimator.getEstimatedPosition());
     }
 
@@ -95,7 +93,7 @@ public class SwerveDrive extends SubsystemBase implements ISwerveDrive {
     }
 
     public void updateSimState() {
-        currentModulePositionsSim = getModulePositions().clone();
+        SwerveModulePosition[] currentModulePositionsSim = getModulePositions().clone();
         Twist2d twist = kinematics.toTwist2d(oldModulePositionsSim, currentModulePositionsSim);
         pigeonSim.addYaw(Units.radiansToDegrees(twist.dtheta));
         oldModulePositionsSim = getModulePositions().clone();

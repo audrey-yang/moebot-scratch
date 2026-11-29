@@ -5,10 +5,12 @@ import com.ctre.phoenix6.sim.CANcoderSimState;
 import com.revrobotics.sim.SparkMaxSim;
 import com.revrobotics.spark.SparkMax;
 import edu.wpi.first.math.controller.PIDController;
+import edu.wpi.first.math.geometry.Rotation2d;
 import edu.wpi.first.math.geometry.Translation2d;
 import edu.wpi.first.math.kinematics.SwerveModulePosition;
 import edu.wpi.first.math.kinematics.SwerveModuleState;
 import edu.wpi.first.math.system.plant.DCMotor;
+import edu.wpi.first.math.util.Units;
 import edu.wpi.first.units.measure.Angle;
 import edu.wpi.first.units.measure.AngularVelocity;
 import edu.wpi.first.wpilibj.simulation.BatterySim;
@@ -47,7 +49,6 @@ public class SwerveModule extends SubsystemBase implements ISwerveModule {
         LinearSystemId.createDCMotorSystem(DCMotor.getNEO(1), 0.025, sdsPivotGearing), DCMotor.getNEO(1)
     );
 
-
     public SwerveModule(
             Translation2d location,
             Angle offset,
@@ -68,7 +69,14 @@ public class SwerveModule extends SubsystemBase implements ISwerveModule {
     }
 
     public SwerveModulePosition getPosition() {
-        return new SwerveModulePosition(state.speedMetersPerSecond, state.angle);
+        double wheelRadiusInches = 2;
+        double wheelRotations = driveMotor.getEncoder().getPosition() / sdsDriveGearing;
+        double distanceTraveledMeters = wheelRotations * Math.PI * Units.inchesToMeters(wheelRadiusInches);
+
+        Rotation2d currentRotation = Rotation2d.fromDegrees(
+                pivotAbsEncoder.getPosition().getValue().in(Degrees)
+        );
+        return new SwerveModulePosition(distanceTraveledMeters, currentRotation);
     }
 
     public void setState(SwerveModuleState newState) {
@@ -79,7 +87,7 @@ public class SwerveModule extends SubsystemBase implements ISwerveModule {
     }
 
     private void drive(double power) {
-        driveMotor.set(power * 0.2);
+        driveMotor.set(power);
     }
 
     private void pivotTo(Angle target) {
@@ -94,20 +102,12 @@ public class SwerveModule extends SubsystemBase implements ISwerveModule {
         pivotMotor.set(error);
     }
 
-    public static AngularVelocity decelerate(AngularVelocity velocity, double decelerationCoef) {
-        if (velocity.isNear(RPM.zero(), 0.01)) {
-            return RPM.zero();
-        } else {
-            return velocity.abs(RPM) > decelerationCoef ? velocity.minus(RPM.of(Math.copySign(decelerationCoef, velocity.in(RPM)))) : RPM.zero();
-        }
-    }
-
     public void updateSimState() {
         double dt = 0.02;
         double busVoltage = RoboRioSim.getVInVoltage();
 
         // Read motor voltage
-        double driveVoltage = driveMotor.getBusVoltage() * busVoltage;
+        double driveVoltage = driveMotor.getAppliedOutput() * busVoltage;
         double pivotVoltage = pivotMotor.getAppliedOutput() * busVoltage;
 
         // Set simulation input
@@ -118,9 +118,15 @@ public class SwerveModule extends SubsystemBase implements ISwerveModule {
         driveMotorSystem.update(dt);
         pivotMotorSystem.update(dt);
 
-        // Write the new positions back to the sensors
-        driveMotorSim.iterate(driveMotorSystem.getAngularVelocityRPM(), busVoltage, dt);
-        pivotMotorSim.iterate(pivotMotorSystem.getAngularVelocityRPM(), busVoltage, dt);
+        Logger.recordOutput("Drive angular velocity SIM", driveMotorSystem.getAngularVelocityRPM());
+        Logger.recordOutput("Pivot angular velocity SIM", pivotMotorSystem.getAngularVelocityRPM());
+
+        // Write the new positions back
+        driveMotorSim.iterate(driveMotorSystem.getAngularVelocityRPM() * sdsDriveGearing, busVoltage, dt);
+        pivotMotorSim.iterate(pivotMotorSystem.getAngularVelocityRPM() * sdsPivotGearing, busVoltage, dt);
+        pivotEncoderSim.setSupplyVoltage(busVoltage);
+        pivotEncoderSim.setRawPosition(pivotMotorSystem.getAngularPosition().minus(offset));
+        pivotEncoderSim.setVelocity(pivotMotorSystem.getAngularVelocity());
 
         // Update battery voltage
         RoboRioSim.setVInVoltage(
@@ -130,8 +136,5 @@ public class SwerveModule extends SubsystemBase implements ISwerveModule {
                 )
         );
 
-        pivotEncoderSim.setSupplyVoltage(busVoltage);
-        pivotEncoderSim.setRawPosition(pivotMotorSystem.getAngularPosition().minus(offset));
-        pivotEncoderSim.setVelocity(pivotMotorSystem.getAngularVelocity());
     }
 }
